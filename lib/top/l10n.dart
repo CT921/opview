@@ -1,0 +1,217 @@
+// strings for the drives & settings pages: Chinese (Traditional) or English, by the phone's language
+// (setting names and descriptions come translated from the device)
+
+import 'dart:ui' show PlatformDispatcher;
+
+class T {
+  static bool zh = PlatformDispatcher.instance.locale.languageCode == 'zh';
+
+  static String _t(String zhText, String enText) => zh ? zhText : enText;
+
+  static String get menu => _t('行程與設定', 'Drives & settings');
+  static String get drives => _t('行程', 'Drives');
+  static String get settings => _t('設定', 'Settings');
+  static String get back => _t('即時畫面', 'Live view');
+  static String get connecting => _t('連線到裝置…', 'Connecting to the device…');
+  static String get noDevice => _t(
+      '還沒找到裝置。手機要和裝置在同一個 Wi-Fi（例如裝置連著手機熱點），或直接輸入裝置的 IP。',
+      'No device found yet. The phone has to be on the same Wi-Fi as the device (e.g. the phone\'s hotspot), '
+          'or enter the device\'s IP.');
+  static String get deviceIp => _t('裝置 IP', 'Device IP');
+  static String get connect => _t('連線', 'Connect');
+  static String get changeIp => _t('變更 IP', 'Change IP');
+  static String get retry => _t('重試', 'Retry');
+  static String get noApi => _t(
+      '裝置沒有回應。TOP：在 TOP 設定打開 opview（C3／C3X：「啟用 opview」；C4：「opview phone display」）。',
+      'The device didn\'t answer. TOP: turn on opview in the TOP settings (C3/C3X: "Enable opview"; '
+          'C4: "opview phone display").');
+  static String get probeUnreachable => _t(
+      '手機連不到這個 IP。確認 IP 正確、手機和裝置在同一個網路；有些路由器會隔離連線的裝置（訪客網路、AP 隔離），可以改用手機熱點。',
+      'The phone can\'t reach this IP. Check the IP and that both are on the same network; some routers isolate '
+          'their clients (guest networks, AP isolation), the phone\'s hotspot avoids that.');
+  static String get probeRefused => _t(
+      '裝置有回應，但 opview 服務沒在執行。請在裝置的 TOP 設定打開 opview（C3／C3X：「啟用 opview」；'
+          'C4：「opview phone display」），約 10 秒後再重試；並確認這個 IP 是裝置的。',
+      'The device answers, but the opview service isn\'t running. Turn on opview in the device\'s TOP settings '
+          '(C3/C3X: "Enable opview"; C4: "opview phone display"), wait about 10 seconds and retry, and check that '
+          'this IP is the device\'s.');
+  static String get probeNotFound => _t(
+      '裝置上的 TOP 版本沒有 opview API，請把 TOP 更新到最新版。',
+      'The TOP version on the device has no opview API: update TOP to the latest version.');
+  static String get networkError => _t('連不到裝置', 'Can\'t reach the device');
+  static String get pairingTitle => _t('輸入配對碼', 'Enter the pairing code');
+  static String get pairingHint => _t(
+      'C3／C3X：TOP 設定「啟用 opview」說明最後一行的 6 位數字；C4：「opview pairing code」卡片上的數字。',
+      'C3/C3X: the 6 digits at the end of "Enable opview" in the TOP settings; '
+          'C4: the number on the "opview pairing code" card.');
+  static String get pairingWrong => _t('配對碼不對', 'Wrong pairing code');
+  static String get pairAgain => _t('重新配對', 'Pair again');
+  static String pairingLocked(int seconds) {
+    final minutes = (seconds / 60).ceil();
+    return _t('配對碼猜錯太多次，請 $minutes 分鐘後再試', 'Too many wrong pairing codes: try again in $minutes min');
+  }
+
+  static String get livePairing => _t('即時畫面需要配對碼', 'The live view needs the pairing code');
+  static String get software => _t('軟體', 'Software');
+  static String get deviceTop => _t('裝置上的 TOP', 'TOP on the device');
+  static String get localBuild => _t('自行編譯的版本', 'local build');
+  static String get versionsCopied => _t('已複製版本資訊', 'Versions copied');
+  static String get cancel => _t('取消', 'Cancel');
+  static String get ok => _t('確定', 'OK');
+  static String get search => _t('搜尋', 'Search');
+  static String get noDrives => _t('沒有行程', 'No drives');
+  static String get driving => _t('行駛中', 'Driving');
+  static String get parked => _t('停車中', 'Parked');
+  static String get download => _t('下載', 'Download');
+  static String get onroadNoDownload => _t('行駛中無法下載', 'Not available while driving');
+  static String get notPlayable => _t('沒有可播放的影片', 'No playable video');
+
+  // the live view connected, without anything to show
+  static String get carOff => _t('車輛已熄火', 'The car is off');
+  static String get noDrivingData => _t('沒有收到行車資料', 'No driving data from the device');
+
+  // onroad HUD (same words as the device's TOP HUD)
+  static String get near => _t('接近', 'Near');
+  static String get km => _t('公里', 'km');
+  static String get meter => _t('公尺', 'm');
+  static String get mile => _t('英里', 'mi');
+  static String get foot => _t('英尺', 'ft');
+  static String get ahead => _t('前方', 'AHEAD');
+  static String get speedSign => _t('時速', 'SPEED');
+  static String get limitSign => _t('速限', 'LIMIT');
+  static String get max => _t('最大', 'MAX');
+  static String personality(int i) => const [['積極', 'Aggressive'], ['標準', 'Standard'], ['從容', 'Relaxed']][i][zh ? 0 : 1];
+
+  // taps on the live view (top_controls.dart)
+  static String get roadElevated => _t('高架', 'Elevated');
+  static String get roadSurface => _t('平面', 'Surface');
+  static String get experimentalMode => _t('實驗模式', 'Experimental mode');
+  static String get accelPersonality => _t('個性化加速模式', 'Acceleration personality');
+  static String get drivingPersonality => _t('駕駛風格（跟車距離）', 'Driving personality (following distance)');
+
+  static String get downloadRlog => _t('下載 rlog', 'Download rlog');
+  static String get allRlogs => _t('全部 rlog', 'All rlogs');
+  static String get allRlogsTitle => _t('下載整趟行程的 rlog', 'Download the drive\'s rlogs');
+  static String get noRlog => _t('沒有 rlog', 'No rlog');
+  static String rlogFiles(int n, String size) => _t('$n 個檔案${size.isEmpty ? '' : '，共 $size'}', '$n files${size.isEmpty ? '' : ', $size'}');
+
+  static String segments(int n) => _t('$n 段', '$n segments');
+  static String minutes(int n) => _t('$n 分鐘', '$n min');
+  static String segment(int i) => _t('第 ${i + 1} 段', 'Segment ${i + 1}');
+  static String downloading(String where) => _t('開始下載，存到 $where', 'Downloading to $where');
+  static String downloaded(String path) => _t('已下載：$path', 'Downloaded: $path');
+  static String downloadedMany(int n, String folder) => _t('$n 個檔案已下載到 $folder', '$n files downloaded to $folder');
+  static String downloadsFailed(int failed, int all, String reason) =>
+      _t('$failed / $all 個下載失敗：$reason', '$failed of $all downloads failed: $reason');
+  static String get viewDownloads => _t('查看', 'View');
+  static String get downloadingFile => _t('下載中', 'Downloading');
+  static String get downloadBusy => _t('已有下載進行中', 'A download is already running');
+  static String get downloadTimedOut => _t('連線逾時', 'the connection timed out');
+
+  /// why the device refused a download (its HTTP status)
+  static String downloadReason(int reason) => switch (reason) {
+        401 => _t('配對碼失效，請重新配對', 'the pairing code is no longer valid, pair again'),
+        404 => _t('裝置上找不到這個檔案', 'the file isn\'t on the device'),
+        409 => _t('行駛中無法下載', 'not available while driving'),
+        429 => _t('配對碼猜錯太多次，請稍後再試', 'too many wrong pairing codes, try again later'),
+        _ => 'HTTP $reason',
+      };
+  static String downloadFailed(String e) => _t('下載失敗：$e', 'Download failed: $e');
+
+  // navigation (TOP: /api/nav), same words as the device's /nav page
+  static String get nav => _t('導航', 'Navigation');
+  static String get navEnabled => _t('在裝置上導航', 'Navigation on the device');
+  static String get navEnabledHint => _t(
+      '在行駛畫面顯示轉彎指示和路線地圖。只做顯示，openpilot 不會依導航轉向或煞車。',
+      'Turn-by-turn directions and a route map on the driving screen. Display only: openpilot doesn\'t steer or '
+          'brake by it.');
+  static String get navDestination => _t('目的地', 'Destination');
+  static String get navNoDestination => _t('還沒有目的地', 'No destination');
+  static String get navClear => _t('取消目的地', 'Clear the destination');
+  static String get navSearchHint => _t('地址、地點、Google Maps 連結或座標', 'Address, place, Google Maps link or coordinates');
+  static String get navPaste => _t('貼上', 'Paste');
+  static String get navNoResults => _t('找不到', 'Nothing found');
+  static String navDestinationSet(String name) => _t('已設定目的地：$name', 'Destination set: $name');
+  static String get navFavorites => _t('最愛', 'Favorites');
+  static String get navRecent => _t('最近', 'Recent');
+  static String get navAddFavorite => _t('加入最愛', 'Add to favorites');
+  static String get navRemoveFavorite => _t('從最愛移除', 'Remove from favorites');
+  static String get navToken => _t('Mapbox 金鑰（沒有 comma prime 時）', 'Mapbox token (without comma prime)');
+  static String get navTokenHint => _t(
+      'comma 的地圖和路線需要 comma prime。沒有的話，填入免費 Mapbox 帳號的預設公開金鑰（pk. 開頭，mapbox.com → Tokens），'
+          '就能算路線、顯示地圖、用名稱搜尋。',
+      'comma\'s maps and routes need comma prime. Without it, a free Mapbox account\'s default public token (pk.…, '
+          'mapbox.com → Tokens) routes, maps and searches by name.');
+  static String get navNoToken => _t('沒有金鑰', 'No token');
+  static String get navSetToken => _t('設定', 'Set');
+  static String get navRemoveToken => _t('移除金鑰', 'Remove token');
+  static String get navSave => _t('儲存', 'Save');
+  static String get navTokenSaved => _t('金鑰已儲存', 'Token saved');
+  static String get navTokenUnverified =>
+      _t('金鑰已儲存，但裝置沒有網路，還沒向 Mapbox 確認', 'Token saved; the device has no internet to check it with Mapbox yet');
+  static String get navTokenRemoved => _t('金鑰已移除', 'Token removed');
+  static String get navOfflineMap => _t('離線地圖', 'Offline map');
+  static String navOfflinePresent(String size) => _t('裝置上已有（$size），會優先使用', 'On the device ($size), used first');
+  static String get navOfflineMapd => _t('使用 mapd 的離線地圖（TOP 設定「離線地圖」選的國家），完全不用連網',
+      'Using mapd\'s offline maps (the country picked under Offline maps in the TOP settings), without any network');
+  static String get navOfflineMissing => _t(
+      '沒有：可以在 TOP 設定「離線地圖」選國家下載（mapd），或把 Protomaps 地圖檔放到 /data/navigation/offline.pmtiles。',
+      'None: pick a country under Offline maps in the TOP settings (mapd), or copy a Protomaps file to '
+          '/data/navigation/offline.pmtiles.');
+  static String get navNeedsUpdate =>
+      _t('裝置上的 TOP 版本沒有導航，請把 TOP 更新到最新版。', 'The TOP version on the device has no navigation: update TOP.');
+
+  /// why the device refused (its error code), null for others
+  static String? navError(String? code) => switch (code) {
+        'bad_coordinates' => _t('不是地圖上的位置。', 'Not a place on the map.'),
+        'query_required' => _t('請輸入要找的地點。', 'Type something to search for.'),
+        'link_away' => _t('只接受 Google Maps 和 Apple Maps 的連結。', 'Only Google Maps and Apple Maps links.'),
+        'link_failed' => _t('打不開連結（裝置沒有網路？）。', 'Couldn\'t open the link (no internet on the device?).'),
+        'link_no_map' => _t('這個連結沒有指向地圖。', 'The link doesn\'t lead to a map.'),
+        'link_no_place' => _t('連結裡沒有地點。', 'No place in the link.'),
+        'needs_token' => _t('用名稱搜尋需要在下方填入 Mapbox 金鑰。貼 Google Maps 連結或座標則不需要。',
+            'Searching by name needs a Mapbox token below. A Google Maps link or coordinates work without one.'),
+        'token_refused' => _t('Mapbox 拒絕了這個金鑰。', 'Mapbox refused the token.'),
+        'search_failed' => _t('搜尋失敗（裝置沒有網路？）。', 'The search didn\'t work (no internet on the device?).'),
+        'token_format' => _t('這不是 Mapbox 公開金鑰（pk. 開頭）。', 'That isn\'t a Mapbox public token (pk.…).'),
+        'token_invalid' => _t('Mapbox 說這個金鑰無效。', 'Mapbox says the token isn\'t valid.'),
+        'favorites_full' => _t('最愛已滿。', 'Favorites are full.'),
+        _ => null,
+      };
+
+  // a place shared from Google Maps (share_destination.dart)
+  static String get navShareLooking => _t('正在讀取分享的地點…', 'Reading the shared place…');
+  static String get navShareTitle => _t('導航到這裡？', 'Navigate here?');
+  static String get navShareGo => _t('導航', 'Navigate');
+  static String get navShareChoose => _t('選擇目的地', 'Pick the destination');
+  static String get navShareNoDevice =>
+      _t('連不到裝置：先在 topview 連上裝置，再分享一次', 'Can\'t reach the device: connect topview to it, then share again');
+
+  // the live view's navigation card (navInstruction)
+  static String navRemaining(int minutes, String distance) => _t('$minutes 分鐘 · $distance', '$minutes min · $distance');
+  static String loadFailed(String e) => _t('讀取失敗：$e', 'Couldn\'t load: $e');
+
+  static String fileLabel(String name) {
+    const zhLabels = {
+      'qcamera.ts': '預覽影片',
+      'fcamera.hevc': '前鏡頭原始畫質',
+      'ecamera.hevc': '廣角鏡頭',
+      'dcamera.hevc': '車內鏡頭',
+      'qlog.zst': '精簡紀錄',
+      'qlog': '精簡紀錄',
+      'rlog.zst': '完整紀錄',
+      'rlog': '完整紀錄',
+    };
+    const enLabels = {
+      'qcamera.ts': 'Preview video',
+      'fcamera.hevc': 'Road camera, full quality',
+      'ecamera.hevc': 'Wide camera',
+      'dcamera.hevc': 'Driver camera',
+      'qlog.zst': 'Small log',
+      'qlog': 'Small log',
+      'rlog.zst': 'Full log',
+      'rlog': 'Full log',
+    };
+    return (zh ? zhLabels : enLabels)[name] ?? name;
+  }
+}

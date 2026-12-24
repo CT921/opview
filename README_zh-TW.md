@@ -1,0 +1,169 @@
+<p align="center">
+  <img src="assets/logo.png" width="128" alt="opview">
+</p>
+
+# opview
+
+[English](README.md) | **繁體中文**
+
+複製 [openpilot](https://github.com/commaai/openpilot) 原廠行車介面，以 Flutter 建構，支援 iOS 與 Android。
+不需要 3D 函式庫，所有投影皆為純 Dart 3x3 矩陣運算。
+
+<p align="center">
+  <a href="https://youtube.com/shorts/r0O_RzXd_0k">
+    <img src="https://img.youtube.com/vi/r0O_RzXd_0k/maxresdefault.jpg" width="600" alt="opview 示範">
+  </a>
+</p>
+
+## 使用方式
+
+1. 將手機連接到與 comma 裝置**相同的 WiFi 網路**
+2. 安裝並開啟 opview
+3. 當裝置進入行車狀態後，即可看到即時道路畫面與完整的 openpilot HUD 覆蓋
+
+**需求：**
+- 已啟用 webrtcd 的 [openpilot](https://github.com/commaai/openpilot)（見下方說明），或 [dragonpilot](https://github.com/dragonpilot-community/dragonpilot) 0.10.3+
+- 手機與 comma 裝置在同一個區域網路
+- comma 裝置的 `webrtcd` 服務需可透過 port 5001 存取（原廠 openpilot 預設值）
+
+**在原廠 openpilot 啟用 webrtcd：**
+
+在 `selfdrive/manager/process_config.py` 中找到 `webrtcd` 和 `stream_encoderd`，將條件從 `notcar` 改為 `or_(notcar, only_onroad)`：
+```python
+PythonProcess("webrtcd", "system.webrtc.webrtcd", or_(notcar, only_onroad)),
+NativeProcess("stream_encoderd", "system/loggerd", ["./encoderd", "--stream"], or_(notcar, only_onroad)),
+```
+
+**修復音訊裝置錯誤（ALSA「Device unavailable」）：**
+
+如果連線時出現 `500` 錯誤，且錯誤訊息包含 `pa_linux_alsa.c` 和 `OSError: [Errno -9985] Device unavailable`，表示 webrtcd 無法開啟音訊輸入裝置。修復方式為在 `system/webrtc/webrtcd.py` 中將音訊串流初始化包裹在 try/except 中：
+```python
+# 約第 144 行，將：
+builder.add_audio_stream(AudioInputStreamTrack() if not debug_mode else AudioStreamTrack())
+
+# 改為：
+try:
+    builder.add_audio_stream(AudioInputStreamTrack() if not debug_mode else AudioStreamTrack())
+except OSError:
+    pass
+```
+
+## TOP 版：行程與設定
+
+TOP 版的 App 名稱是 **topview**（套件 `com.ct921.topview`），可以和原版 opview 同時安裝。
+
+搭配 [TOP](https://github.com/ct921/openpilot)（main-0.11.1 起）可以在手機上看行程、下載影片、直接改設定：
+
+1. TOP 設定頁打開「啟用 opview」，停車時也能用
+2. App 右上角「行程與設定」（未連線時一直顯示，行駛中點一下畫面就會出現）
+3. 第一次會要求配對碼：「啟用 opview」說明最後一行的 6 位數字（C4：opview pairing code 卡片）
+
+- **行程**：播放預覽影片（整趟連續播），每段可下載預覽影片、原始畫質影片、紀錄檔，存到手機的「下載/topview」。行駛中不能下載。
+- **即時畫面**：TOP 裝置會畫 TOP 的行車畫面元素：速限標誌（含偏移、前方速限、速限輔助箭頭）、V-TSC/M-TSC、駕駛風格圖示、個性化加速模式、方向燈與盲點、煞車燈、道路名稱、ALKA 邊框、前車距離與車速、鎖定框，公制/英制與顯示開關照裝置設定。熄火或 3 秒沒收到行車資料時，畫面會蓋上「車輛已熄火」或「沒有收到行車資料」，不會停在最後的車速；熄火 30 秒後手機螢幕恢復自動關閉。
+- **即時畫面的配對碼**：裝置打開「opview 即時畫面需要配對碼」後（TOP 設定，預設關閉），即時畫面也要配對；手機還沒配對過就會跳出輸入配對碼，取消後可按畫面右上角的「輸入配對碼」再輸入。猜錯太多次時裝置會鎖一段時間，App 會顯示還要等多久。
+- **即時畫面上的按鈕**（TOP）：點右上角圖示切換實驗模式，點右下角圖示切換駕駛風格（跟車距離），點它左邊的油門錶切換個性化加速模式（依序為運動、普通、節能；設定裡選「預設」是關閉，不會顯示），跟裝置和方向盤上的切換同步。高架與平面重疊的路段會在右下角圖示上方出現「高架／平面」：亮的是地圖目前用的（白色是地圖自己判斷，綠色是駕駛選的），兩格都有外框時是地圖分不出在哪一條；點另一格就改用那條路的速限，離開該路段自動解除（裝置要有這個功能的 TOP 版本）。第一次點會要配對碼。
+- **設定**：TOP 設定頁全部、車型、openpilot 常用開關、駕駛風格、速限設定、離線地圖（國家／州、下載、刪除；main-0.11.2）。名稱與說明依手機語言翻譯；行駛中不能改的項目會註明原因。
+- **導航**（TOP 有導航的版本）：開關導航、貼 Google／Apple 地圖連結或輸入座標設定目的地（用地名搜尋要在裝置設定 Mapbox 金鑰）、最愛和最近的地點、Mapbox 金鑰（沒有 comma prime 時）、離線地圖狀態；行駛中也能用。即時畫面在有路線時，右上方顯示下一個轉彎、距離、路名、剩餘時間和距離（路線地圖不會傳到手機）。
+- **從 Google 地圖分享目的地**（Android）：在 Google 地圖找到地點，按「分享」選 topview，確認後就設成裝置的導航目的地（由裝置解析連結，不需要 Mapbox 金鑰）。
+- **直立畫面**：行程與設定（含行程影片）把手機轉成直立就切換成直立版面（分頁移到下方、影片在分段上方），Android 關閉自動旋轉時也會跟著轉；回到即時畫面仍是橫向。iPad 維持橫向。
+- 找不到裝置時可以直接輸入 IP，即時畫面也會用這個 IP。
+- dragonpilot 的 dashy（port 5088）也能用，但沒有配對與整趟播放。
+- 需要 Android 7.0 以上。
+
+API 規格：TOP 的 `top/system/opview_api/README.md`。
+
+## 架構
+
+```
+├── assets/
+│   └── logo.png                           # 來源圖示（產生所有 app icon）
+├── scripts/
+│   ├── build.sh                           # 建置腳本（Android/iOS）
+│   ├── release.sh                         # 版本升級、標籤、推送（CI 自動發布）
+│   └── generate_icons.py                  # 從 logo.png 產生圖示
+├── lib/
+│   ├── main.dart                          # 進入點、橫向鎖定（行程與設定可直立）、沉浸模式
+│   ├── app.dart                           # MaterialApp 外殼、生命週期（暫停/恢復）
+│   ├── common/
+│   │   └── transformations.dart           # DEVICE_CAMERAS、rotFromEuler、matmul3x3
+│   ├── selfdrive/ui/
+│   │   ├── ui_state.dart                  # UIState ChangeNotifier，資料驅動更新
+│   │   └── onroad/
+│   │       ├── augmented_road_view.dart   # 主畫面、圖層堆疊、邊框、校準
+│   │       ├── model_renderer.dart        # 路徑、車道線、道路邊緣、前車指示
+│   │       ├── hud_renderer.dart          # 速度顯示、MAX 巡航框、頂部漸層
+│   │       └── alert_renderer.dart        # 依嚴重程度著色的警示橫幅
+│   ├── system/webrtc/
+│   │   ├── webrtc_client.dart             # PeerConnection、H264 SDP 偏好
+│   │   └── webrtcd_api.dart               # POST /stream SDP 交換
+│   ├── services/
+│   │   ├── discovery.dart                 # 抽象裝置探索介面
+│   │   ├── transport.dart                 # 抽象傳輸介面
+│   │   ├── adapter.dart                   # 抽象遙測轉接介面
+│   │   ├── connection_manager.dart        # 探索 → 傳輸 → 轉接 → UIState
+│   │   ├── wake_lock_service.dart         # 螢幕常亮切換（platform channel）
+│   │   └── impl/
+│   │       ├── mdns_discovery.dart        # mDNS/NSD 自動探索（Bonjour）
+│   │       ├── webrtc_transport.dart      # WebRTC 影像 + 資料通道
+│   │       └── cereal_adapter.dart        # }{ 分割、NaN 清理、JSON 解碼
+│   └── data/
+│       └── models.dart                    # StreamRequest
+└── test/
+    ├── transformations_test.dart          # 矩陣運算、相機設定
+    ├── telemetry_parser_test.dart         # （空殼）
+    ├── ui_state_test.dart                 # 所有 apply 方法、衍生值
+    ├── sdp_test.dart                      # H264 SDP 重寫
+    └── models_test.dart                   # 資料模型序列化
+```
+
+## 建置
+
+需要 Flutter 3.47 以上（CI 用的版本：`.github/actions/flutter/action.yml`）。
+
+```bash
+# 快速建置
+scripts/build.sh           # Android（預設）
+scripts/build.sh ios       # iOS（需要 macOS + Xcode）
+
+# 或手動
+flutter build apk --release $(scripts/version_defines.sh)
+flutter build ios --release $(scripts/version_defines.sh)
+```
+
+## 發布
+
+```bash
+scripts/release.sh              # 升級修訂號（0.1.0 → 0.1.1）
+scripts/release.sh minor        # 升級次版號（0.1.0 → 0.2.0）
+scripts/release.sh major        # 升級主版號（0.1.0 → 1.0.0）
+scripts/release.sh 0.3.0        # 指定版本號
+```
+
+此腳本會更新 `pubspec.yaml`、提交、建立標籤並推送。GitHub Actions CI 會自動建置 APK 並建立 GitHub Release。
+
+## 平台說明
+
+- **Android 手機/平板** — 直接可用
+- **Android 車機** — 可用，`minSdk 21` 涵蓋大多數副廠主機
+- **iOS** — 尚未測試建置，Bonjour 權限已在 Info.plist 中預先設定
+- **Android Auto / Apple CarPlay** — 不支援。兩個平台皆限制 app 為導航、媒體、訊息或電動車充電類別，並強制使用範本式 UI，無法自訂繪製畫面
+
+## 分支
+
+| 分支 | 說明 |
+|------|------|
+| `main` | 穩定版本 |
+| `perf-optimizations` | 實驗性效能改進 |
+
+## 移植來源
+
+| 來源 | 內容 |
+|------|------|
+| `openpilot/selfdrive/ui/` | UIState、augmented_road_view、model_renderer、hud_renderer、alert_renderer |
+| `openpilot/common/transformations/` | 相機內參、rotFromEuler、view_frame_from_device_frame |
+| `openpilot/system/webrtc/webrtcd.py` | POST /stream API、資料通道格式 |
+| `dashy` | 影像縮放感知校準、H264 SDP 重寫、NaN 處理、}{ 分割、NSD 探索 |
+
+## 授權條款
+
+請參閱 [LICENSE](LICENSE)。

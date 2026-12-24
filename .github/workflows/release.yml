@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: ./.github/actions/flutter
+
+      - run: flutter analyze --no-fatal-infos
+
+      # TOP: like CI, the golden screenshots are the Screenshots workflow's (a few pixels change with Flutter versions)
+      - run: flutter test --exclude-tags golden
+
+      # TOP: sign with topview's key, so a new APK installs over the old one. The key is in the repo encrypted
+      # (android/app/topview.jks.enc), its passphrase in Settings > Secrets > Actions > TOPVIEW_KEY_PASSPHRASE.
+      # Without it no release: CI's throwaway key would do, but nobody could install that APK over the one they have.
+      - name: Signing key
+        env:
+          PASSPHRASE: ${{ secrets.TOPVIEW_KEY_PASSPHRASE }}
+        run: |
+          if [ -z "$PASSPHRASE" ]; then
+            echo "::error::no TOPVIEW_KEY_PASSPHRASE secret (Settings > Secrets > Actions): not released, the APK wouldn't be signed with topview's key"
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/app/topview.jks.enc -out android/app/topview.jks -pass env:PASSPHRASE
+          printf 'storeFile=topview.jks\nstorePassword=%s\nkeyAlias=topview\nkeyPassword=%s\n' "$PASSPHRASE" "$PASSPHRASE" > android/key.properties
+
+      - run: flutter build apk --release $(scripts/version_defines.sh)
+
+      - name: Check the signature
+        run: |
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          certs=$("$bt"/apksigner verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk)
+          echo "$certs"
+          if ! grep -q "certificate DN: CN=topview," <<< "$certs"; then
+            echo "::error::not signed with topview's key: not released"
+            exit 1
+          fi
+
+      - name: Rename APK
+        id: apk
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp build/app/outputs/flutter-apk/app-release.apk "topview-${version}.apk"
+          echo "name=topview-${version}.apk" >> "$GITHUB_OUTPUT"
+
+      # TOP: an annotated tag's message is the release notes, else the commits since the previous tag
+      - name: Release notes
+        id: changelog
+        run: |
+          # checkout can leave the tag as a lightweight one: fetch the tag object itself
+          git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = tag ]; then
+            notes=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")
+          else
+            prev_tag=$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || echo "")
+            if [ -n "$prev_tag" ]; then
+              log=$(git log --pretty=format:'- %s' "${prev_tag}..${GITHUB_REF_NAME}")
+            else
+              log="- Initial release"
+            fi
+            notes=$(printf "## What's Changed\n\n%s" "$log")
+          fi
+          delimiter="NOTES_$(openssl rand -hex 8)"
+          {
+            echo "body<<$delimiter"
+            echo "$notes"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body: |
+            ${{ steps.changelog.outputs.body }}
+
+            ## Download
+
+            - **${{ steps.apk.outputs.name }}** — Universal Android APK (sideload)
+          files: topview-*.apk
