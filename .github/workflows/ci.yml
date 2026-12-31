@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # build again from the Actions tab (e.g. after adding the signing secret)
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# actions by commit, not by a tag that can be moved: dependabot (.github/dependabot.yml) proposes the newer ones
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: ./.github/actions/flutter
+
+      - run: flutter analyze --no-fatal-infos
+
+      - run: flutter test --exclude-tags golden
+
+      - run: scripts/test_kotlin.sh
+
+  build-android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 17
+          # Maven's servers refuse the runners now and then ("Too Many Requests"). Not in release.yml: that one builds from nothing
+          cache: gradle
+
+      - uses: ./.github/actions/flutter
+
+      - run: flutter build apk --release $(scripts/version_defines.sh)
+
+      # checked and signed in the next job
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-signed-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 1
+
+  # "topview-apk": the one to install
+  sign-android:
+    needs: build-android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: debug-signed-apk
+
+      - uses: ./.github/actions/sign
+        with:
+          apk: app-release.apk
+          passphrase: ${{ secrets.TOPVIEW_KEY_PASSPHRASE }}
+          # where the secret is. In other forks and for PRs a throwaway key will do
+          own-key: ${{ github.repository == 'tto1979/opview' && github.event_name != 'pull_request' }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: topview-apk
+          path: app-release.apk
+
+  build-ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: ./.github/actions/flutter
+
+      - run: flutter build ios --release --no-codesign $(scripts/version_defines.sh)
